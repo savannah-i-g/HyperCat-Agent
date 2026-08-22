@@ -226,16 +226,23 @@ std::string dispatch_ui_command(hc::ui::UiCommand &c, Orchestrator &orch, Superv
         if (!gate) return "";
         hc::host::AuthResolution r = gate->resolve(c.a, c.n != 0);
         if (r.approved) {
-            if (r.tool == "memory_write" && mbroker)
+            if (r.tool == "memory_write") {
                 /* An approved memory_write means exactly ONE thing — a fleet-shared write — so the host
                  * names the scope itself with a CONSTANT. It must never trust the worker-supplied r.path:
                  * a hostile worker could otherwise craft its own tool.authorize frame with path="agent:B"
                  * and, on one operator click, land a record in another agent's PRIVATE scope (recalled by
                  * B as its own trusted memory). Self writes never reach the gate; only `shared` does. The
                  * reviewed bytes are r.content (bound to the operator's decision in the Approvals panel). */
+                if (!mbroker)
+                    /* No broker (no embedding model, or a model/store clash) means there is nowhere for
+                     * this to land. Say so plainly: falling through to record_write_artifact would file
+                     * an approved MEMORY write as a filesystem artifact — the wrong subsystem entirely —
+                     * and the generic "allowed" below would tell the operator it was saved. */
+                    return "approved, but memory is unavailable — NOT saved (no embedding model)";
                 mbroker->seed("shared", r.content, r.agent /*broker-stamped requester = provenance*/);
-            else
+            } else {
                 record_write_artifact(art, orch, r); /* an approved fs_write -> a content-addressed artifact */
+            }
         }
         return c.n != 0 ? "tool request allowed" : "tool request denied";
     }
