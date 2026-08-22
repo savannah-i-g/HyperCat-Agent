@@ -87,6 +87,22 @@ struct MemoryRow {
     std::string source; /* provenance: "operator" | "session:..." | "distill:..." */
 };
 
+/* Why the Memory panel has nothing to show. Without this the panel falls back to "no memories yet",
+ * which is wrong in two of these three states -- and dangerously wrong in the third, where a store that
+ * is REFUSING to serve records it actually holds looks identical to one that is simply empty. */
+struct MemoryStatus {
+    enum class State {
+        Online,       /* the recall broker is running; the rows are the store's real contents      */
+        NoEmbedModel, /* nothing configured -> no broker at all, so memory cannot be read OR written */
+        ModelClash,   /* the store's vectors came from another embedding model; it refuses to serve */
+    };
+    State       state = State::NoEmbedModel;
+    std::string store_model;                 /* embedding model recorded in (or assumed for) the store */
+    std::string config_model;                /* what is configured now (Settings > Provider)           */
+    bool        store_model_assumed = false; /* store_model was ADOPTED, never witnessed in use         */
+    std::string store_path;                  /* the directory to delete to start over                  */
+};
+
 /* A pending tool-authorization request awaiting a human verdict (Phase C). A worker's tool blocks on a
  * tool.authorize bus req; the host's AuthGate queues it and surfaces it here; the approvals panel shows
  * `summary` — untrusted, model-influenced text rendered verbatim, NEVER interpreted — with allow/deny,
@@ -409,6 +425,7 @@ struct UiSnapshot {
     std::vector<UsageStat>    usage_by_agent;                /* the Dashboard usage breakdown     */
     std::vector<EgressRow>    egress;                        /* P08.2: recent egress decisions (Network panel) */
     std::vector<MemoryRow>    memory;                        /* the fleet's semantic memory (P01) */
+    MemoryStatus              memory_status;                 /* why `memory` is empty, when it is */
     SysStat                   sysstat;                       /* host process CPU/RSS/uptime (WI-3) */
     UiSettings                settings;                      /* the operator settings panel state (WI-2) */
     /* The conductor chat surface (Conductor P5) — the host fills these from Conductor::snapshot() each frame. */

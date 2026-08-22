@@ -779,11 +779,14 @@ void fill_egress(hc::ui::UiSnapshot &s, hc::host::UiAdapter *adapter)
     for (const auto &e : ev) s.egress.push_back({e.agent, e.host, e.ip, e.verdict, e.port, e.at_ms});
 }
 
-void fill_memory(hc::ui::UiSnapshot &s, hc::host::MemoryBroker *mb)
+void fill_memory(hc::ui::UiSnapshot &s, const HostServices &svc)
 {
-    if (!mb) return;
+    /* Copied FIRST and unconditionally: the no-broker paths are exactly the ones the panel needs an
+     * explanation for, and returning early without it is what made a refusing store look empty. */
+    s.memory_status = svc.mem_status;
+    if (!svc.mbroker) return;
     std::vector<hc::host::MemRow> rows;
-    mb->list(rows);
+    svc.mbroker->list(rows);
     for (const auto &r : rows) s.memory.push_back({r.id, r.scope, r.text, r.source});
 }
 
@@ -1927,7 +1930,7 @@ std::string run_live_loop(hc::ui::UiApp &ui, Orchestrator &orch_, Supervisor &su
             fill_usage(s, svc.adapter); /* P12: per-agent token totals (shared with the capture path) */
             fill_egress(s, svc.adapter); /* P08.2: recent egress decisions for the Network panel */
         }
-        fill_memory(s, svc.mbroker);  /* P01: the Memory panel rows (no-op offline) */
+        fill_memory(s, svc);  /* P01: the Memory panel rows + why they are absent */
         fill_conductor(s, svc.conductor, chat_attach); /* Conductor P5 + A: chat conversation/goals/staged attachments */
         fill_projects(s, svc.projects); /* W3 P3.2: the Projects panel list + active project */
         s.skills = skills_cache; /* W6 P6.3: the per-project Skills panel list (throttled cache, below) */

@@ -274,6 +274,22 @@ ProjectSession *ProjectSession::open(const std::string &project_dir, bool epheme
         }
     }
 
+    /* Record WHY memory is in whatever state it is, while the store handle, the configured id and the
+     * store path are all still in scope. The stderr lines above are invisible to anyone running the
+     * app normally; this is the same information for the Memory panel. */
+    {
+        hc::ui::MemoryStatus &ms = s->svc_.mem_status;
+        ms.config_model = embed_model ? embed_model : "";
+        ms.store_path = s->roots_.memory;
+        if (s->svc_.memory) {
+            ms.store_model = hc_memory_model(s->svc_.memory);
+            ms.store_model_assumed = hc_memory_model_adopted(s->svc_.memory) != 0;
+        }
+        ms.state = mem_model_clash      ? hc::ui::MemoryStatus::State::ModelClash
+                   : s->svc_.mbroker    ? hc::ui::MemoryStatus::State::Online
+                                        : hc::ui::MemoryStatus::State::NoEmbedModel;
+    }
+
     /* P2.3 security: keep the bus known-fleet filters == the LIVE roster (refreshed by the UI panel AND a
      * conductor tool). svc_ is a stable heap member, so the captured pointer is valid until the dtor clears it. */
     HostServices *svcp = &s->svc_;
