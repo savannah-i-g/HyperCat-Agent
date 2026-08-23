@@ -48,10 +48,14 @@ struct Settings {
     std::string model;       /* chat model (empty = offline echo)        */
     std::string base_url;    /* empty = the OpenRouter default           */
     std::string embed_model; /* embeddings model (empty = no embeddings) */
-    /* "low"|"medium"|"high"; empty = the model's own default. Bounds how long a REASONING model thinks
-     * before answering. Not cosmetic: a reasoning model on a large prompt was observed burning a full
-     * 60s wall-clock budget on reasoning tokens alone and being cancelled before emitting any answer. */
-    std::string reasoning_effort;
+    /* Bounds how long a REASONING model thinks
+     * Empty defers to the model's own default.
+     *
+     * Defaults to "medium" rather than empty
+     * Measured on one model, same prompt: max produced ~4x the
+     * tokens of low, so this dial is really a wall-clock dial, and on a free model wall-clock is the only
+     * budget that binds. Providers ignore the field when their model has no such notion. */
+    std::string reasoning_effort = "medium";
 
     /* paths */
     std::string data_dir;        /* empty = the XDG/default resolution    */
