@@ -186,10 +186,13 @@ void ConductorChatView::draw_scrollback(const UiSnapshot &s, const SpriteRegistr
                 ImGui::SameLine();
                 if (ImGui::SmallButton(raw ? "formatted" : "select")) st->SetBool(sel_key, !raw);
             }
+            /* Whatever the reader has HIGHLIGHTED in this message, remembered across the right-click that
+             * would otherwise destroy it. Empty for a formatted turn, which has no selectable widget. */
+            std::string picked;
             if (assistant && !raw)
                 render_markdown_cached(m.text); /* the FINISHED assistant turn, formatted */
             else
-                selectable_text("##msgtext", m.text); /* untrusted text, verbatim + selectable */
+                picked = selectable_text("##msgtext", m.text); /* untrusted text, verbatim + selectable */
             /* A: operator-attached images, shown inline (the text-only conductor never sees them). The per-frame
              * byte budget keeps this panel's DRAWN set within the dedicated chat cache, so a later get() only ever
              * evicts a PRIOR-frame texture — never one already in this frame's draw list. */
@@ -215,7 +218,10 @@ void ConductorChatView::draw_scrollback(const UiSnapshot &s, const SpriteRegistr
                 ImGui::TextColored(muted_v4(), "%s", att.name.c_str());
             }
             ImGui::EndGroup();
-            copy_block_menu("chat_msg", m.text, all); /* right-click a turn -> Copy / Copy all */
+            /* Copy the SELECTION when there is one -- copying the whole message out from under a
+             * deliberate highlight is a silent wrong answer. The label says which you are getting. */
+            copy_block_menu("chat_msg", picked.empty() ? m.text : picked, all,
+                            picked.empty() ? "Copy" : "Copy selection");
             ImGui::PopID();
             ImGui::Spacing();
         }

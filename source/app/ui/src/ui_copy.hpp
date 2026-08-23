@@ -22,7 +22,8 @@ namespace hc::ui {
  * must be unique within the live ID stack (PushID a per-message index around repeated blocks). Renders
  * nothing until right-clicked; the hover/click test uses the last item's rect, so call it immediately after
  * the block (after EndGroup for a multi-widget message). */
-void copy_block_menu(const char *id, const std::string &block, const std::string &all);
+void copy_block_menu(const char *id, const std::string &block, const std::string &all,
+                     const char *block_label = "Copy");
 
 /* A window/child-level right-click "Copy all" menu for `all` (the whole panel's text). `only_empty_space`
  * true => opens ONLY over non-item space, so it composes with per-block menus on a discrete-message panel
