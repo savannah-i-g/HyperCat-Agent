@@ -55,12 +55,19 @@ static hc_json *build_message(const hc_llm_message *msg)
     return m;
 }
 
-/* Only these three are sent. An unrecognised value is DROPPED rather than forwarded: a provider that
- * rejects an unknown enum fails the whole call, and a silent omission (the model simply thinks as it
- * normally would) is a far better failure than every request 400ing on a typo in a settings box. */
+/* The accepted ladder, verified against a live OpenRouter endpoint rather than assumed: "low"/"medium"/
+ * "high" is the familiar OpenAI trio, but "minimal", "xhigh" and "max" are accepted too
+ *
+ * An unrecognised value is dropped rather than forwarded: a provider that rejects an unknown enum fails
+ * the whole request, and quietly using the default beats every call 400ing on a typo in a settings box.
+ * The trade is that a genuinely new level lands here as a silent default until this list is updated. */
 static int effort_is_valid(const char *e)
 {
-    return e && (strcmp(e, "low") == 0 || strcmp(e, "medium") == 0 || strcmp(e, "high") == 0);
+    static const char *const kLevels[] = {"none", "minimal", "low", "medium", "high", "xhigh", "max"};
+    if (!e) return 0;
+    for (size_t i = 0; i < sizeof kLevels / sizeof kLevels[0]; i++)
+        if (strcmp(e, kLevels[i]) == 0) return 1;
+    return 0;
 }
 
 char *hc_llm_build_request_json(const char *model, const hc_llm_message *msgs, size_t n_msgs,

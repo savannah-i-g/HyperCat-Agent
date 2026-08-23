@@ -216,8 +216,9 @@ void draw_settings_panel(const UiSnapshot &s, DrawCtx &ctx, bool *open)
     settings_text_row("model", d.model, live.ov_model);
     settings_text_row("base url", d.base_url, live.ov_base_url);
     settings_text_row("embed model", d.embed_model, live.ov_embed_model);
-    /* low | medium | high; blank = the model decides. An unrecognised value is dropped at the request
-     * builder rather than forwarded, so a typo costs a default rather than a 400 on every call. */
+    /*  blank = the model decides. An unrecognised value is
+     * dropped at the request builder rather than forwarded, so a typo costs a default rather than a 400
+     * on every call. */
     settings_text_row("reasoning effort", d.reasoning_effort, live.ov_reasoning_effort);
 
     ImGui::Spacing();
