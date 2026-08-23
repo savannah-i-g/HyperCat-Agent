@@ -199,7 +199,7 @@ struct UiSettings {
     int    poll_hz = 2;
     bool   mascot = false;
     /* provider — applied on restart (the panel tags it) */
-    std::string model, base_url, embed_model;
+    std::string model, base_url, embed_model, reasoning_effort;
     /* paths — applied on restart */
     std::string data_dir;
     bool        ephemeral = false;
@@ -220,7 +220,8 @@ struct UiSettings {
     std::vector<UiModelEntry>                        models;      /* the operator's catalog ({id,note}) */
     std::vector<std::pair<std::string, std::string>> role_models; /* role -> model id (the assignment grid) */
     /* env-override locks — a set env var WINS over the file; the field renders disabled with a note */
-    bool ov_model = false, ov_base_url = false, ov_embed_model = false, ov_data_dir = false,
+    bool ov_model = false, ov_base_url = false, ov_embed_model = false, ov_reasoning_effort = false,
+         ov_data_dir = false,
          ov_ephemeral = false, ov_llm_call_total_ms = false, ov_llm_connect_ms = false,
          ov_deep_reason_budget = false, ov_task_deadline_ms = false, ov_egress_allow = false;
     /* conductor personality (Wave A) — the operator-editable VOICE slot. The persona is LIVE-OWNED: the

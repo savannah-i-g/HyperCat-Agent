@@ -1241,6 +1241,7 @@ Settings from_ui_settings(const hc::ui::UiSettings &u)
     s.model = u.model;
     s.base_url = u.base_url;
     s.embed_model = u.embed_model;
+    s.reasoning_effort = u.reasoning_effort;
     s.data_dir = u.data_dir;
     s.ephemeral = u.ephemeral;
     s.llm_call_total_ms = u.llm_call_total_ms;
@@ -1687,6 +1688,7 @@ hc::ui::UiSettings to_ui_settings(const SettingsState &st)
     u.model = s.model;
     u.base_url = s.base_url;
     u.embed_model = s.embed_model;
+    u.reasoning_effort = s.reasoning_effort;
     u.data_dir = s.data_dir;
     u.ephemeral = s.ephemeral;
     u.llm_call_total_ms = s.llm_call_total_ms;
@@ -1714,6 +1716,7 @@ hc::ui::UiSettings to_ui_settings(const SettingsState &st)
     u.ov_model = o.model;
     u.ov_base_url = o.base_url;
     u.ov_embed_model = o.embed_model;
+    u.ov_reasoning_effort = o.reasoning_effort;
     u.ov_data_dir = o.data_dir;
     u.ov_ephemeral = o.ephemeral;
     u.ov_llm_call_total_ms = o.llm_call_total_ms;
@@ -1744,6 +1747,7 @@ void inject_settings_env(const Settings &s)
     if (!s.model.empty()) setenv("HC_MODEL", s.model.c_str(), 1);
     if (!s.base_url.empty()) setenv("HC_BASE_URL", s.base_url.c_str(), 1);
     if (!s.embed_model.empty()) setenv("HC_EMBED_MODEL", s.embed_model.c_str(), 1);
+    if (!s.reasoning_effort.empty()) setenv("HC_REASONING_EFFORT", s.reasoning_effort.c_str(), 1);
     setenv("HC_LLM_CALL_TOTAL_MS", std::to_string(s.llm_call_total_ms).c_str(), 1);
     setenv("HC_LLM_CONNECT_MS", std::to_string(s.llm_connect_ms).c_str(), 1);
     setenv("HC_DEEP_REASON_BUDGET", std::to_string(s.deep_reason_budget).c_str(), 1);
@@ -1812,6 +1816,10 @@ hc_llm *open_chat_llm(const char *base_url, const char *model, const char *key, 
     p.api_key = key;
     p.model = model;
     p.extra_headers = hdrs;
+    /* Same knob for the conductor + planner. These are the calls that were dying at the 60s cap with every
+     * completion token spent on reasoning and none on output, so this is the lever that attacks the cause
+     * rather than the symptom. */
+    p.reasoning_effort = std::getenv("HC_REASONING_EFFORT");
     hc_llm *llm = hc_llm_new(&p, http);
     if (!llm) {
         hc_http_free(http);

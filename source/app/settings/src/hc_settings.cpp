@@ -101,6 +101,7 @@ bool settings_parse(const char *json, size_t len, Settings &out)
         out.model = hc_json_get_str(prov, "model", out.model.c_str());
         out.base_url = hc_json_get_str(prov, "base_url", out.base_url.c_str());
         out.embed_model = hc_json_get_str(prov, "embed_model", out.embed_model.c_str());
+        out.reasoning_effort = hc_json_get_str(prov, "reasoning_effort", out.reasoning_effort.c_str());
     }
 
     if (const hc_json *paths = hc_json_get(root, "paths")) {
@@ -240,6 +241,7 @@ std::string settings_serialize(const Settings &s)
         hc_json_obj_set_str(prov, "model", s.model.c_str());
         hc_json_obj_set_str(prov, "base_url", s.base_url.c_str());
         hc_json_obj_set_str(prov, "embed_model", s.embed_model.c_str());
+        hc_json_obj_set_str(prov, "reasoning_effort", s.reasoning_effort.c_str());
         hc_json_obj_set(root, "provider", prov);
     }
     if (hc_json *paths = hc_json_new_object()) {
@@ -454,6 +456,10 @@ Settings settings_merge_env(const Settings &base, EnvOverrides &ov)
     if (const char *v = getenv("HC_EMBED_MODEL")) {
         s.embed_model = v;
         ov.embed_model = true;
+    }
+    if (const char *v = getenv("HC_REASONING_EFFORT")) {
+        s.reasoning_effort = v;
+        ov.reasoning_effort = true;
     }
     if (const char *v = getenv("HC_DATA_DIR")) {
         s.data_dir = v;

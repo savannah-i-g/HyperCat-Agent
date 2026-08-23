@@ -447,6 +447,9 @@ constexpr int kLlmConnectMs = 10000;    /* TCP/TLS connect timeout for an LLM ca
     pcfg.api_key = key;
     pcfg.model = cfg.model.c_str();
     pcfg.extra_headers = hdrs;
+    /* Cap how long a reasoning model thinks. Unset = the model's own default, which on a large prompt can
+     * consume the entire wall-clock budget in reasoning tokens and be cancelled before it answers. */
+    pcfg.reasoning_effort = std::getenv("HC_REASONING_EFFORT");
     *http = h;
     return hc_llm_new(&pcfg, h);
 }

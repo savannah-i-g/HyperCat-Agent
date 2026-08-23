@@ -48,6 +48,10 @@ struct Settings {
     std::string model;       /* chat model (empty = offline echo)        */
     std::string base_url;    /* empty = the OpenRouter default           */
     std::string embed_model; /* embeddings model (empty = no embeddings) */
+    /* "low"|"medium"|"high"; empty = the model's own default. Bounds how long a REASONING model thinks
+     * before answering. Not cosmetic: a reasoning model on a large prompt was observed burning a full
+     * 60s wall-clock budget on reasoning tokens alone and being cancelled before emitting any answer. */
+    std::string reasoning_effort;
 
     /* paths */
     std::string data_dir;        /* empty = the XDG/default resolution    */
@@ -110,7 +114,8 @@ struct Settings {
  * The UI renders an overridden field disabled with an "overridden by $VAR" note; the host must not persist
  * an env-derived value back as if the operator chose it. */
 struct EnvOverrides {
-    bool model = false, base_url = false, embed_model = false, data_dir = false, ephemeral = false;
+    bool model = false, base_url = false, embed_model = false, reasoning_effort = false, data_dir = false,
+         ephemeral = false;
     bool llm_call_total_ms = false, llm_connect_ms = false, deep_reason_budget = false,
          task_deadline_ms = false, egress_allow = false;
 };
