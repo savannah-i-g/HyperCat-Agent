@@ -52,8 +52,14 @@ bool copy_button(const char *id, const std::string &text);
  * exactly-or-generously sized box leaves the enclosing panel scrolling normally. Undersize it and the wheel
  * is captured and the chat stops scrolling under the cursor.
  *
- * `id` must be unique in the live ID stack and should start with "##" (the label is not drawn). */
-void selectable_text(const char *id, const std::string &text);
+ * `id` must be unique in the live ID stack and should start with "##" (the label is not drawn).
+ *
+ * RETURNS the currently selected substring, or "" when nothing is selected. The selection is remembered
+ * across frames on purpose: a right-click DEACTIVATES the input and destroys the live selection before any
+ * context menu can read it, so asking ImGui at menu time always finds nothing. The remembered value is
+ * refreshed whenever the widget is active -- including being cleared when the user deselects -- and left
+ * untouched once it goes inactive, which is exactly the right-click case. */
+std::string selectable_text(const char *id, const std::string &text);
 
 } // namespace hc::ui
 
