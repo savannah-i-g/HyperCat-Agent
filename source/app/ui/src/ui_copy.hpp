@@ -38,6 +38,23 @@ void copy_region_menu(const char *id, const std::string &all, bool only_empty_sp
  * `text` travels as literal clipboard bytes (never a format string). Returns true on the click. */
 bool copy_button(const char *id, const std::string &text);
 
+/* Render `text` as SELECTABLE, read-only text: drag to select a fragment, Ctrl+A / Ctrl+C as usual. The
+ * right-click menus above lift a WHOLE block; this is for lifting part of one.
+ *
+ * ImGui has no selectable label -- TextUnformatted and the markdown renderer are inert -- so the only
+ * widget with real selection is a read-only InputTextMultiline, styled here to be indistinguishable from
+ * ordinary text (no frame, no border, no padding). That is safe against the caller's buffer: in read-only
+ * mode ImGui reads `buf` directly and every mutating path (insert, cut, paste, undo) is gated on
+ * !is_readonly, so `text` is never written to (imgui_widgets.cpp, InputTextEx).
+ *
+ * The box is sized to the WRAPPED height plus a small margin, deliberately: a child window with nothing to
+ * scroll bubbles the mouse wheel up to its parent (FindBestWheelingWindow tests ScrollMax != 0), so an
+ * exactly-or-generously sized box leaves the enclosing panel scrolling normally. Undersize it and the wheel
+ * is captured and the chat stops scrolling under the cursor.
+ *
+ * `id` must be unique in the live ID stack and should start with "##" (the label is not drawn). */
+void selectable_text(const char *id, const std::string &text);
+
 } // namespace hc::ui
 
 #endif /* HC_UI_COPY_HPP */

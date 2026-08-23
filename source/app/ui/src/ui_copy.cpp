@@ -42,4 +42,28 @@ bool copy_button(const char *id, const std::string &text)
     return clicked;
 }
 
+void selectable_text(const char *id, const std::string &text)
+{
+    const float wrap = ImGui::GetContentRegionAvail().x;
+    if (wrap <= 1.0f || text.empty()) { /* nothing sensible to lay out */
+        ImGui::TextUnformatted(text.c_str());
+        return;
+    }
+    /* Measure the WRAPPED height, then give it a couple of pixels of slack. Erring generous is deliberate
+     * and asymmetric: a box one pixel too SHORT becomes scrollable, and a scrollable child swallows the
+     * mouse wheel so the chat stops scrolling under the cursor. Too tall costs a hairline of space. */
+    const ImVec2 sz = ImGui::CalcTextSize(text.c_str(), text.c_str() + text.size(), false, wrap);
+    const float  h = sz.y + 2.0f;
+
+    /* Dress the edit box down until it reads as plain text. */
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(0.0f, 0.0f));
+    /* const_cast is sound ONLY because of ImGuiInputTextFlags_ReadOnly — see the header note. */
+    ImGui::InputTextMultiline(id, const_cast<char *>(text.c_str()), text.size() + 1, ImVec2(wrap, h),
+                              ImGuiInputTextFlags_ReadOnly | ImGuiInputTextFlags_WordWrap);
+    ImGui::PopStyleVar(2);
+    ImGui::PopStyleColor();
+}
+
 } // namespace hc::ui
