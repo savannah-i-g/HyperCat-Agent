@@ -66,6 +66,36 @@ Backend *Backend::create(const char *title, int w, int h, bool visible)
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+
+    /* Load a real VECTOR font. Without this ImGui uses its built-in ProggyClean, which is a PIXEL
+     * font drawn for exactly 13px -- 1px stems, no curves, nothing to interpolate. ImGui 1.92
+     * already rasterises at the framebuffer scale automatically (imgui.cpp:515), so DPI handling
+     * was never missing; the trouble is WHAT it rasterises. Under a compositor doing FRACTIONAL
+     * scaling the density is not an integer -- measured 1.25 on this machine -- so ProggyClean is
+     * baked at 16.25px, and a pixel font at a fractional size is the worst case for legibility.
+     * A vector face rasterises cleanly at any density and the blur goes away.
+     *
+     * Noto Sans first because it's a sensible default font, so the app stops looking like
+     * a foreign object next to everything else. Each path is probed in order and a missing file is
+     * not an error: falling back to ImGui's default is worse-looking but always works, and this
+     * must never be the reason the window fails to open. */
+    {
+        static const char *const kFonts[] = {
+            "/usr/share/fonts/noto/NotoSans-Regular.ttf",
+            "/usr/share/fonts/TTF/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/liberation/LiberationSans-Regular.ttf",
+        };
+        for (const char *path : kFonts) {
+            if (FILE *probe = std::fopen(path, "rb")) { /* AddFontFromFileTTF asserts on a bad path */
+                std::fclose(probe);
+                /* 15px: ProggyClean's 13 is a pixel-grid size, and a proportional face needs a
+                 * little more to read at the same apparent weight. Tune here if it feels off. */
+                ImGui::GetIO().Fonts->AddFontFromFileTTF(path, 15.0f);
+                break;
+            }
+        }
+    }
     /* Hidden windows are the headless screenshot path: pin them to the fresh DockBuilder layout by
      * disabling imgui.ini persistence. Otherwise a stale ini from a prior interactive session would load
      * and override the default tab selection (non-deterministic captures), and the capture would also
