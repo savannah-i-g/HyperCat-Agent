@@ -21,6 +21,7 @@
 #include "hc_orchestrator.hpp"
 #include "hc_policy.hpp"  /* WI-2 E2: hc::egress_allow_edit — the host-authoritative allowlist mutation */
 #include "hc_secrets.h"   /* WI-2 E1: the process-local API-key store (the key never reaches a Settings field) */
+#include "host_notify.hpp" /* desktop notifications for pending approvals + their action replies */
 #include "hc_supervisor.hpp"
 #include "hc_fleet.hpp" /* W2 P2.3: the live fleet roster (run_live_loop reads pool() each frame; add/remove) */
 #include "prompt_defang.hpp" /* A: defang an attached file's untrusted basename before it enters the conductor turn */
@@ -1907,6 +1908,11 @@ std::string run_live_loop(hc::ui::UiApp &ui, Orchestrator &orch_, Supervisor &su
     std::vector<std::pair<hc::ui::Toast, int>> toast_ring;
     TimelineLog                      timeline;       /* activity-span accumulator (P10)            */
     std::unordered_map<std::string, hc::ui::PendingDiff> diff_cache; /* fs_write diffs, computed once (P11) */
+    /* An approval nobody sees is a worker blocked until it times out, and the Approvals panel is only
+     * visible when this window is focused. Null whenever notifications are unavailable, which every use
+     * below tolerates. `notified` is the set already posted, so a request is announced ONCE, not per frame. */
+    std::unique_ptr<hcapp::Notifier> notifier(hcapp::Notifier::start());
+    std::unordered_set<std::string>  notified;
     int                              tick = 0;
     ChatAttachState                  chat_attach; /* A: conductor chat attachments (staged queue + sent-image history) */
     for (;;) {
@@ -1999,6 +2005,12 @@ std::string run_live_loop(hc::ui::UiApp &ui, Orchestrator &orch_, Supervisor &su
                     if (svc.gate->peek_content(p.id, scope, content))
                         summary = "save to SHARED memory:\n" + content;
                 }
+                if (notified.insert(p.id).second) { /* first sighting only */
+                    if (notifier) notifier->send(p.id, p.agent, p.tool, summary);
+                    /* Also flag the window itself. The notification reaches an operator looking elsewhere;
+                     * this marks the taskbar entry for one already looking at their desktop. */
+                    ui.request_attention();
+                }
                 s.pending_auth.push_back({p.id, p.agent, p.tool, std::move(summary), p.age_ms});
                 /* B2: a clickable toast per pending request — keyed to the id, so it appears with the prompt and
                  * self-clears when the request is resolved/dismissed (the snapshot is rebuilt each frame). Makes a
@@ -2030,6 +2042,13 @@ std::string run_live_loop(hc::ui::UiApp &ui, Orchestrator &orch_, Supervisor &su
             }
             for (auto it = diff_cache.begin(); it != diff_cache.end();) /* drop resolved prompts */
                 it = live.count(it->first) ? std::next(it) : diff_cache.erase(it);
+            /* Withdraw a popup whose request is gone -- answered in-app, dismissed, or the worker gave up.
+             * Leaving it on screen would offer a verdict on something already decided. */
+            for (auto it = notified.begin(); it != notified.end();) {
+                if (live.count(*it)) { ++it; continue; }
+                if (notifier) notifier->close(*it);
+                it = notified.erase(it);
+            }
             for (const auto &p : pend) /* surface the diffs in prompt order */
                 if (diff_cache.count(p.id)) s.pending_diff.push_back(diff_cache[p.id]);
         }
@@ -2114,6 +2133,17 @@ std::string run_live_loop(hc::ui::UiApp &ui, Orchestrator &orch_, Supervisor &su
         }
         ui.set_snapshot(std::move(s)); /* MOVE: s is a fresh per-frame build, unused after this */
         std::vector<hc::ui::UiCommand> cmds = ui.drain_commands();
+        /* Verdicts given from a notification button are turned into ordinary ToolVerdict commands and
+         * prepended to this frame's queue, so they travel the EXACT path a click through the Approvals
+         * panel travels -- the scoped-capability minting, the artifact provenance, the shared-memory
+         * seeding. Duplicating any of that here would be a second implementation to keep in step. */
+        if (notifier) {
+            std::vector<std::pair<std::string, bool>> verdicts;
+            notifier->drain(verdicts);
+            for (const auto &v : verdicts)
+                cmds.insert(cmds.begin(),
+                            {hc::ui::UiCommand::Kind::ToolVerdict, v.first, "", v.second ? 1 : 0, {}, {}});
+        }
         /* A.4: files the operator DRAGGED onto the window this frame — staged via the hardened non-jailed os-file
          * read (operator-initiated; O_NOFOLLOW + regular-file + capped). They ride the SAME staging/send path. */
         for (const std::string &drop : ui.drain_dropped_paths())

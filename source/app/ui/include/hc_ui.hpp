@@ -555,6 +555,10 @@ public:
     /* True once the user picked File -> Quit; the host loop should break + tear down. */
     bool wants_quit() const;
 
+    /* Mark the window as wanting attention — paired with the approval notification, for the case where
+     * the operator is looking at another window entirely. Harmless when the compositor ignores it. */
+    void request_attention();
+
     /* Headless capture only: focus a named window's tab so a screenshot shows it (it may share a dock node
      * with others and not be the default selection). One-shot — re-arm before each screenshot(). No effect on
      * the interactive app beyond that single focus. `pin_dashboard_tab` is the P12 dashboard shorthand. */
