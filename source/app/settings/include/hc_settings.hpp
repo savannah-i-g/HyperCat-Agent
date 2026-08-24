@@ -71,6 +71,11 @@ struct Settings {
      * consent window and loud while live (B4). Neither is ever injected into a worker's env. */
     bool auto_approve_contained = false;
     bool allow_all_approvals = false;
+    /* Post a pending approval as a DESKTOP notification (with Approve/Deny actions), and mark the window
+     * as wanting attention. DEFAULT OFF: it reaches outside the application to the user's desktop, which
+     * is not a decision this program should make on an operator's behalf. When off, nothing connects to
+     * the session bus at all. Applies at launch. */
+    bool notify_approvals = false;
 
     /* models (Worker Revamp W2) — EXTENDS the single `model` above (which stays the global/fallback). With
      * both empty, behaviour is byte-identical to today. */

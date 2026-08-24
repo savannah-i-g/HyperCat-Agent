@@ -1242,6 +1242,7 @@ Settings from_ui_settings(const hc::ui::UiSettings &u)
     s.model = u.model;
     s.base_url = u.base_url;
     s.embed_model = u.embed_model;
+    s.notify_approvals = u.notify_approvals;
     s.data_dir = u.data_dir;
     s.ephemeral = u.ephemeral;
     s.llm_call_total_ms = u.llm_call_total_ms;
@@ -1688,6 +1689,7 @@ hc::ui::UiSettings to_ui_settings(const SettingsState &st)
     u.model = s.model;
     u.base_url = s.base_url;
     u.embed_model = s.embed_model;
+    u.notify_approvals = s.notify_approvals;
     u.data_dir = s.data_dir;
     u.ephemeral = s.ephemeral;
     u.llm_call_total_ms = s.llm_call_total_ms;
@@ -1911,7 +1913,8 @@ std::string run_live_loop(hc::ui::UiApp &ui, Orchestrator &orch_, Supervisor &su
     /* An approval nobody sees is a worker blocked until it times out, and the Approvals panel is only
      * visible when this window is focused. Null whenever notifications are unavailable, which every use
      * below tolerates. `notified` is the set already posted, so a request is announced ONCE, not per frame. */
-    std::unique_ptr<hcapp::Notifier> notifier(hcapp::Notifier::start());
+    std::unique_ptr<hcapp::Notifier> notifier(
+        (svc.settings && svc.settings->settings.notify_approvals) ? hcapp::Notifier::start() : nullptr);
     std::unordered_set<std::string>  notified;
     int                              tick = 0;
     ChatAttachState                  chat_attach; /* A: conductor chat attachments (staged queue + sent-image history) */
@@ -2006,10 +2009,12 @@ std::string run_live_loop(hc::ui::UiApp &ui, Orchestrator &orch_, Supervisor &su
                         summary = "save to SHARED memory:\n" + content;
                 }
                 if (notified.insert(p.id).second) { /* first sighting only */
-                    if (notifier) notifier->send(p.id, p.agent, p.tool, summary);
-                    /* Also flag the window itself. The notification reaches an operator looking elsewhere;
-                     * this marks the taskbar entry for one already looking at their desktop. */
-                    ui.request_attention();
+                    if (notifier) {
+                        notifier->send(p.id, p.agent, p.tool, summary);
+                        /* Part of the same opt-in: flagging the window is equally a reach for the
+                         * operator's attention, so it follows the setting rather than being always-on. */
+                        ui.request_attention();
+                    }
                 }
                 s.pending_auth.push_back({p.id, p.agent, p.tool, std::move(summary), p.age_ms});
                 /* B2: a clickable toast per pending request — keyed to the id, so it appears with the prompt and

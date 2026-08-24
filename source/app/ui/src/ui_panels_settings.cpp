@@ -243,6 +243,10 @@ void draw_settings_panel(const UiSnapshot &s, DrawCtx &ctx, bool *open)
     /* SECURITY (default-OFF): re-expose the key to worker process environments (/proc/<pid>/environ,
      * same-uid). OFF keeps it host-only. Persisted with the settings; takes effect on the next spawn. */
     ImGui::Checkbox("export key to worker env (re-exposes it; default off)", &d.export_key_to_env);
+    /* Off by default: this reaches outside the app onto the operator's desktop. On, a pending approval
+     * appears as a notification with Approve/Deny and the window asks for attention. */
+    ImGui::Checkbox("desktop notification for approvals (default off)", &d.notify_approvals);
+    ImGui::TextColored(muted_v4(), "applies on restart");
 
     ImGui::Spacing();
     PanelHeader("LIMITS");

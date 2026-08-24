@@ -212,6 +212,7 @@ struct UiSettings {
     bool                     key_present = false;        /* hc_secrets holds the provider key          */
     bool                     keychain_available = false; /* an OS keychain is reachable (persist works) */
     bool                     export_key_to_env = false;  /* SECURITY: re-expose key to worker env (OFF) */
+    bool                     notify_approvals = false;   /* desktop notification per approval (OFF)      */
     /* automation (B3/B4) — delegated-approval opt-ins; BOTH default OFF, the human gate stays the floor */
     bool                     auto_approve_contained = false; /* auto-approve sandbox-contained writes only */
     bool                     allow_all_approvals = false;    /* auto-approve EVERYTHING (armed via consent modal) */

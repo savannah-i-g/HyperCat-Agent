@@ -9,7 +9,7 @@
  *    "paths":{"data_dir":"","ephemeral":false},
  *    "limits":{"llm_call_total_ms":120000,"llm_connect_ms":10000,"deep_reason_budget":4,"task_deadline_ms":300000},
  *    "security":{"egress_allow":["192.168.1.50", ...]},
- *    "automation":{"auto_approve_contained":false,"allow_all_approvals":false}}
+ *    "automation":{"auto_approve_contained":false,"allow_all_approvals":false,"notify_approvals":false}}
  * panels is an ARRAY of {n,v} (not an object) so the codec needs no hardcoded panel names — a new panel
  * round-trips without touching this file. Unknown keys are ignored; absent keys keep the in/out default. */
 
@@ -205,6 +205,7 @@ bool settings_parse(const char *json, size_t len, Settings &out)
     if (const hc_json *at = hc_json_get(root, "automation")) {
         out.auto_approve_contained = hc_json_get_bool(at, "auto_approve_contained", out.auto_approve_contained);
         out.allow_all_approvals = hc_json_get_bool(at, "allow_all_approvals", out.allow_all_approvals);
+        out.notify_approvals = hc_json_get_bool(at, "notify_approvals", out.notify_approvals);
     }
 
     hc_json_free(root);
@@ -326,6 +327,7 @@ std::string settings_serialize(const Settings &s)
     if (hc_json *at = hc_json_new_object()) { /* automation (B3/B4): the delegated-approval opt-ins */
         hc_json_obj_set_bool(at, "auto_approve_contained", s.auto_approve_contained);
         hc_json_obj_set_bool(at, "allow_all_approvals", s.allow_all_approvals);
+        hc_json_obj_set_bool(at, "notify_approvals", s.notify_approvals);
         hc_json_obj_set(root, "automation", at);
     }
 
